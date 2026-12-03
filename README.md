@@ -1,308 +1,129 @@
+<div align="center">
+
 # eBilihan
 
-**Where Every Sari-Sari Store Grows Smarter.**
+**Intelligent point of sale and digital ledger for Philippine sari-sari stores**
 
-An intelligent POS and digital ledger for Philippine sari-sari store owners — built with
-Vite + React + TypeScript, packaged for Android/iOS via Capacitor, and integrating six DICT
-eGov APIs: **eGov SSO**, **NationalID eVerify**, **eMessage**, **eGovPAY**, **eReport**, and
-**Face Liveness**.
+[Repository](https://github.com/ImNatHarvey/eBilihan) · [Setup](SETUP.md) · [Deployment](DEPLOY_RUNBOOK.md)
 
-**Setup and run:** [`SETUP.md`](SETUP.md) · **Credentials:** [`eBilihanReference/CREDENTIALS_GUIDE.md`](eBilihanReference/CREDENTIALS_GUIDE.md) · **Deploy:** [`DEPLOY_RUNBOOK.md`](DEPLOY_RUNBOOK.md)
+</div>
 
----
+## Overview
 
-## Integration status — what is proven, and what is not
+**Where every sari-sari store grows smarter.** eBilihan brings checkout, inventory, digital ledger and identity-gated lending into a mobile-friendly application. It integrates six DICT eGov APIs through a separate Express backend.
 
-Verified against the **live** DICT API Developer Portal gateway (`platforms.e.gov.ph`), not
-against mocks. This table is deliberately conservative: "verified" means we saw the real
-response, and anything short of that says so.
+## 👥 Collaborators
 
-| API | Status | Proven live | Not proven, and why |
-|---|---|---|---|
-| **eGov SSO** | ✅ **Verified end to end** | Widget → `exchange_code` → `POST /api/token` → `POST /api/partner/sso_authentication` → real citizen profile → session issued. Auto-registration and onboarding both exercised. | Production URL registration — needs a DICT administrator (see below) |
-| **eReport** | 🟡 **Read verified, write implemented** | Credentials; `integration/token` exchange; `report_types` (14 live categories) and `regions` datasets driving the real form | **Complaint submission deliberately not exercised** — see below |
-| **eMessage** | 🟡 **Verified to the API boundary** | Credentials; `POST /messaging/v1/sms/push` → `201 {"data":{"message":"SMS was successfully created."}}` | **Delivery.** The eGov sandbox identity's number receives no SMS by design; proving delivery needs a real handset |
-| **NationalID eVerify** | 🟡 **Credentials verified** | `POST /api/auth` authenticates; `POST /api/query/qr/check` reachable and validating input | **No identity match performed** — requires a physical PhilSys card and a camera |
-| **Face Liveness** | 🟡 **Session creation verified** | `POST /v1/liveness/session` → real hosted capture URL, correct callback threading | **Capture, result, and the 95.0 threshold** — requires a camera |
-| **eGovPAY** | 🔴 **Blocked on a platform gap** | Merchant token authenticates; settlement template, both URLs, items, amount, txnid, currency and expiries **all validate** | **Transaction creation** — the `digest` formula is under-specified. See below |
+<!-- Before publishing: replace each MEMBER placeholder everywhere with the correct GitHub username (without @). -->
+<div align="center">
 
-**Everything testable without a camera has been tested.** The remaining gaps are physical
-(a card, a lens, a real phone) or upstream (an under-specified formula), not unwritten code.
+<table>
+  <tr>
+    <td align="center"><a href="https://github.com/ImNatHarvey"><img src="https://github.com/ImNatHarvey.png" width="76" alt="@ImNatHarvey"/><br/><sub><b>@ImNatHarvey</b></sub></a></td>
+    <td align="center"><a href="https://github.com/rewisPage"><img src="https://github.com/rewisPage.png" width="76" alt="@rewisPage"/><br/><sub><b>@rewisPage</b></sub></a></td>
+    <td align="center"><a href="https://github.com/Lamar101214"><img src="https://github.com/Lamar101214.png" width="76" alt="@Lamar101214"/><br/><sub><b>@Lamar101214</b></sub></a></td>
+    <td align="center"><a href="https://github.com/xtyannn"><img src="https://github.com/xtyannn.png" width="76" alt="@xtyannn"/><br/><sub><b>@xtyannn</b></sub></a></td>
+    <td align="center"><a href="https://github.com/n4viii"><img src="https://github.com/n4viii.png" width="76" alt="@n4viii"/><br/><sub><b>@n4viii</b></sub></a></td>
+  </tr>
+</table>
 
-### eGovPAY — a documented endpoint that cannot be used from its documentation
+Developed by a five-member hackathon team.
 
-Generate Payment requires an HMAC `digest`. The published formula is
-`hash_hmac('sha256', "$amount|$txnid", $token)`, which does not specify whether `$token` is
-the full `test_`-prefixed header value or the bare key beneath it, nor how `$amount` is
-formatted.
+</div>
 
-What we established, each at the cost of a credit:
+## 🏆 Recognition
 
-| Attempt | Result |
-|---|---|
-| Bare token in the header | `401 invalid_api_header` |
-| `test_`-prefixed header, digest over `"120\|<txnid>"` | `422 {"errors":{"digest":["The digest is not valid."]}}` |
-| `test_`-prefixed header, digest over `"120.0000\|<txnid>"` | `422`, same |
+**Top 30 Finalist — eGovPH Hackathon 2026**, selected from 150+ teams nationwide (July 2026). This is a team achievement.
 
-The gateway faults **only** `digest` — every other field validates — so the integration is
-correct but for one under-specified value. The portal's AI assistant supplied a worked
-example whose digest **does not reproduce**: its own stated key and string
-(`test_abcdef0123456789abcdef0123456789`, `"120.0000|MYTXNID123"`) yield
-`6d727f54a7f935e8…`, not the `2023908815121b6d…` it claimed.
+<img width="2339" height="1653" alt="eGovPH Team Certificate" src="https://github.com/user-attachments/assets/ff27097d-d949-4025-87ad-beca0a61bb6e" />
 
-We have stopped guessing rather than spend further credits, and raised it with the
-organisers. This is a platform documentation gap, and other teams will hit it.
+## Project Overview
 
-### eReport — why the write path is deliberately unexercised
+<!-- INSERT PROJECT COVER HERE: eBilihan banner. Drag the image onto a blank line below this comment in the GitHub editor. -->
+<img width="1653" height="930" alt="eBilihan_Banner" src="https://github.com/user-attachments/assets/fbddf19c-c4d2-4fb7-90c6-f54f749cdbe2" />
 
-`POST /api/integration/submit_complaint` is implemented against the documented contract and
-is **not called in testing**. eReport has no sandbox mode, no test flag, no test
-`report_type`, and no documented way to withdraw a submission — confirmed with the portal's
-own assistant.
+<!-- ADD OR REPLACE GALLERY IMAGES: eBilihan logo; eGovPH team certificate. Keep only distinct, privacy-cleared images. -->
 
-Any test submission would therefore file a genuine complaint into a live government triage
-queue, consuming a real caseworker's attention, with no way to recall it. **We chose an
-unverified endpoint over a false report.** The read path, the datasets, and the form are all
-live and real.
+## Features
 
----
+| Module | Capabilities |
+| --- | --- |
+| Point of sale | Barcode/QR scanning, cart, checkout and thermal-style PDF receipts |
+| Inventory | Product catalogue, stock monitoring and low-stock thresholds |
+| Wallet and lending | Ledger, borrower verification workflow, OTP-gated loan creation and PDF agreements |
+| Identity | eGov SSO, NationalID eVerify and Face Liveness workflows |
+| Civic reporting | eReport categories and location data; submission implemented but not exercised |
+
+## Technology Stack
+
+| Layer | Technologies |
+| --- | --- |
+| Frontend | React 19, TypeScript, Vite 8, Tailwind CSS v4, Zustand, TanStack Query, Radix UI, Recharts |
+| Mobile | Capacitor 8, ML Kit barcode scanning, ZXing fallback |
+| Backend | Express 5, TypeScript, axios, jsonwebtoken |
+| Documents | jsPDF, html2canvas |
+| Authentication | eGov SSO and application-issued JWT sessions |
 
 ## Architecture
 
 ```mermaid
-flowchart TB
-    subgraph device["📱 Citizen's device — TRUSTED WITH NO SECRETS"]
-        app["eBilihan app<br/>(Vite + React + Capacitor)"]
-    end
-
-    subgraph our["🔒 eBilihan backend (BFF) — TRUST BOUNDARY"]
-        api["Express API<br/>holds every eGov credential<br/>computes eGovPay HMAC<br/>owns all financial state"]
-        ledger[("In-memory store<br/>owners · products · orders · loans")]
-    end
-
-    subgraph egov["🏛️ DICT eGov APIs — platforms.e.gov.ph"]
-        sso["eGov SSO"]
-        everify["NationalID eVerify"]
-        emsg["eMessage"]
-        pay["eGovPAY"]
-        rep["eReport"]
-        live["Face Liveness"]
-    end
-
-    subgraph direct["⚠️ Documented exceptions — device talks direct"]
-        widget["eGovPH Login widget<br/>widgets.e.gov.ph<br/>partner_code only"]
-        sdk["eVerify Face Liveness SDK<br/>public key only"]
-    end
-
-    app -->|"Bearer: eBilihan session JWT"| api
-    api --> ledger
-    api -->|"partner_secret"| sso
-    api -->|"client_secret"| everify
-    api -->|"X-EMESSAGE-Auth"| emsg
-    api -->|"X-eGovPay-Token + HMAC"| pay
-    api -->|"access_code"| rep
-    api -->|"x-api-key"| live
-
-    app -.->|"no secret crosses"| widget
-    app -.->|"no secret crosses"| sdk
-    widget -.->|"exchange_code"| app
-    sdk -.->|"session_id"| app
-
-    pay -->|"unauthenticated webhook<br/>treated as a hint, never trusted"| api
-
-    style our fill:#e8f0fe,stroke:#0241E8,stroke-width:3px
-    style direct fill:#fff8e1,stroke:#E9C400,stroke-width:2px
-    style device fill:#f5f5f5,stroke:#2E353B
-    style egov fill:#fdeaea,stroke:#A80E13
+flowchart LR
+    A[React and Capacitor client] --> B[Express API]
+    B --> C[Server-authoritative ledger]
+    B --> D[DICT eGov APIs]
 ```
 
-**The trust boundary is the backend.** No eGov secret ever reaches the device — Vite inlines
-every `VITE_` variable into the bundle that ships inside the APK, so anything there is
-readable by anyone who unzips it.
+The backend holds integration credentials, validates requests and owns financial state. The client contains no government API secrets. The lending policy rejects under-18 borrowers and requires the store owner's own liveness check at or above the configured threshold (default PHP 1,000).
 
-**Two documented exceptions**, both of which carry only public values: eGovPH's own login
-widget (needs `partner_code`, which its documentation calls safe to expose) and eVerify's
-Face Liveness SDK (needs a *public* key). Even `partner_code` is not baked into the bundle —
-the app fetches it at runtime from `GET /auth/sso/widget-config`, so rotating a credential is
-a server change rather than an app rebuild and store re-release.
+## Integration Status
 
-### Sign-in — eGov Single Sign Oauth
+These are the repository's documented test results, not a claim of production certification.
 
-```mermaid
-sequenceDiagram
-    actor C as Store owner
-    participant App as eBilihan app
-    participant W as eGovPH widget
-    participant BE as eBilihan backend
-    participant SSO as eGov SSO gateway
+| API | Verification status |
+| --- | --- |
+| eGov SSO | End-to-end verified in testing; production URL registration pending DICT administrator |
+| eReport | Live read endpoints verified; write implemented but deliberately not exercised because it would file a real complaint |
+| eMessage | API accepted the SMS request; real handset delivery not verified |
+| NationalID eVerify | Authentication and endpoint validation verified; real card identity match not tested |
+| Face Liveness | Hosted session creation verified; physical capture and result threshold not tested |
+| eGovPAY | Merchant authentication and request fields validated; payment creation blocked by unresolved digest specification |
 
-    Note over App,W: No secret crosses this line
-    C->>App: Opens /login
-    App->>BE: GET /auth/sso/widget-config
-    BE-->>App: { partnerCode, host }
-    App->>W: EgovLogin.render({ partnerCode, host })
-    C->>W: mobile → OTP → eGov PIN
-    W-->>App: onSuccess({ exchangeCode })
+The local `egovchain.ts` module is a hash-chained in-memory stand-in, not a live eGovchain integration. The backend's in-memory store is not durable across restarts. The original technical write-up documents the HMAC attempts, API credit considerations and security decisions in more detail: [integration and architecture notes](https://github.com/ImNatHarvey/eBilihan/blob/3385bc5d00ae527462873d371baf90d956d9a971/README.md).
 
-    Note over App,BE: Secret side begins here
-    App->>BE: POST /auth/sso/login { exchangeCode }
-    BE->>SSO: POST /api/token (+ partner_secret)
-    SSO-->>BE: { access_token }  — free, 1h
-    BE->>SSO: POST /api/partner/sso_authentication
-    SSO-->>BE: citizen profile  — 1 credit
-    BE->>BE: match by uniqid → else name+birthdate → else auto-register
-    BE-->>App: { token, owner, needsOnboarding }
-    App-->>C: Onboarding (first time) or Home
+## Getting Started
+
+**Requirements:** Node.js 20.19+ or 22.12+ (compatible with Vite 8), npm 10+, Git. Android development additionally requires Android Studio and JDK 17+.
+
+```bash
+git clone https://github.com/ImNatHarvey/eBilihan.git
+cd eBilihan
+npm --prefix eBilihan-app install
+npm --prefix eBilihan-app/server install
 ```
 
-**No login form, no password, no registration screen** — eGovPH's partner requirements ask
-integrated services not to have them, and eBilihan doesn't. Identity fields are read-only.
+Create separate `.env` files from the example files in `eBilihan-app/` and `eBilihan-app/server/`. Follow the [credential guide](eBilihanReference/CREDENTIALS_GUIDE.md). Keep all secret values server-side and out of Git.
 
-### Loan issuance — the identity gate
+Start two terminals from the repository root, backend first:
 
-```mermaid
-sequenceDiagram
-    actor O as Store owner
-    participant App as eBilihan app
-    participant SDK as eVerify Liveness SDK
-    participant BE as eBilihan backend
-    participant EV as NationalID eVerify
-
-    O->>App: Scan borrower's National ID QR
-    App->>SDK: window.eKYC().start({ pubKey })
-    Note over SDK: Real biometric capture
-    alt Capture completes
-        SDK-->>App: { session_id }
-    else Timeout / cancel / no response
-        SDK--xApp: LivenessIncompleteError
-        App-->>O: "The face check didn't finish" — NOT "we couldn't match you"
-        Note over App,BE: No eVerify call. No loan possible.
-    end
-
-    App->>BE: POST /loans/verify-borrower { qrValue, session_id }
-    BE->>EV: POST /api/auth → POST /api/query/qr
-    EV-->>BE: { code, full_name } or { verified:false, result_grade:"FAILED_FACE" }
-
-    alt Matched (AAA001)
-        BE->>BE: Store identity server-side, 10-min TTL
-        BE-->>App: { verificationId, borrowerName }
-        O->>App: Amount + due date
-        App->>BE: POST /loans/otp/confirm { verificationId, otp }
-        BE->>BE: Read borrower from the SERVER record, never the request
-        BE-->>App: Loan created
-    else Not matched
-        BE-->>App: { matched:false, reason }
-        Note over BE: No verificationId issued — loan structurally impossible
-    end
+```bash
+# Terminal 1
+cd eBilihan-app/server
+npm run dev
 ```
 
-**The borrower's identity never travels through the client.** Verification returns an opaque
-`verificationId`; the name, PhilSys number and eGovPH uniqid are read from a server-held
-record at loan creation. A client cannot name a borrower eVerify never matched.
+```bash
+# Terminal 2
+cd eBilihan-app
+npm run dev
+```
 
-**Three failure kinds, kept distinct**, because conflating them harms a real person:
-*incomplete* (our camera failed — makes no claim about anyone), *rejected* (eVerify looked and
-said no), *unavailable* (upstream error). Telling an owner "we couldn't match this borrower"
-when a widget hung accuses a customer of fraud over a UI bug.
+Open `http://localhost:5173`. The backend defaults to port 4000; `/health` provides a basic health check. See [SETUP.md](SETUP.md) for the full verification and Android build instructions.
 
----
+## Deployment and Documentation
 
-## Security model
+- Frontend: Vercel; backend: Render. See [deployment runbook](DEPLOY_RUNBOOK.md).
+- [Setup and run](SETUP.md)
+- [Credential configuration](eBilihanReference/CREDENTIALS_GUIDE.md)
+- [Outstanding DICT questions](eBilihanReference/PORTAL_QUESTIONS.md)
 
-### The ledger is server-authoritative
-
-No client-supplied value determines financial state:
-
-- **Payment status** is written only from eGovPay's Check Transaction response. The app can
-  request a re-check (`POST /orders/:id/refresh-payment`, which takes **no body**); it cannot
-  assert an outcome. eGovPay's callback is an unauthenticated request from the open internet,
-  so it is treated as a hint that triggers a fresh query — its payload is never trusted, and
-  that holds whether or not it turns out to be signed.
-- **A borrower's identity on a loan** can only originate from a server-held eVerify match.
-- **Order totals** are computed from stored product prices, not figures sent by the app.
-- **Complainant identity** on an eReport filing is read from the signed-in owner record.
-
-This followed an audit that found the opposite across five write paths — `PATCH /orders/:id`
-accepted `{paymentStatus:"paid"}` from any authenticated caller, `PUT /loans/:id` spread the
-request body over a verified loan, order totals came from a client `unitPrice`. All are
-closed; the standing rule is documented in `eBilihan-app/CLAUDE.md`.
-
-### Credentials
-
-Every secret lives in `eBilihan-app/server/.env` and never leaves the backend. The frontend
-`.env` holds only URLs. Seven values are shown once at creation by the portal — see
-[`CREDENTIALS_GUIDE.md`](eBilihanReference/CREDENTIALS_GUIDE.md).
-
-Git history was rewritten with `git-filter-repo` to remove a `credentials.txt` that had been
-committed early in development, along with a real email address and mobile number in source
-and documentation. **Every credential that file ever held must be treated as compromised and
-rotated** — a rewrite does not un-leak anything already cloned.
-
-### Credit safety
-
-eGov API calls are metered against a shared, finite balance, and running dry means every
-integration returns `429` mid-demo. Two defences:
-
-- **Server-side caching** of eReport reference data (`lib/responseCache.ts`, 24h TTL,
-  single-flight). Report types and region lists change about once a year, so N visitors cost
-  the same as one. Client-side query options (`EGOV_REFERENCE_QUERY`) stop one browser
-  refetching; this stops the *second visitor* costing anything.
-- **Rate limiting** on every route that reaches an eGov API (`middleware/rateLimit.ts`) — 20
-  billed calls per minute per client, 5 for filing a report, creating a payment, or verifying
-  an identity. A brake on runaway spend, not a security control.
-
-Both exist because of a real incident: a 30-second `staleTime` plus TanStack Query's default
-`refetchOnWindowFocus` re-fetched two billed endpoints on every return to the tab —
-unattended, roughly 2 credits per refocus.
-
----
-
-## Stack
-
-| | |
-|---|---|
-| Frontend | React 19, TypeScript, Vite 8, Tailwind CSS v4, Zustand, TanStack Query, Radix UI, Recharts |
-| Mobile | Capacitor 8 (Android/iOS), ML Kit barcode scanning, ZXing web fallback |
-| Backend | Express 5, TypeScript, `jsonwebtoken`, axios |
-| PDF | jsPDF + html2canvas (loan agreements), jsPDF text API (receipts) |
-| Auth | eGov SSO → eBilihan-issued JWT sessions |
-
-Two packages, installed independently — `eBilihan-app/` and `eBilihan-app/server/`. Node
-20.19+ or 22.12+ (Vite 8's requirement; not enforced by `engines`).
-
-## Features
-
-- **POS** — barcode/QR scanning, cart, checkout, thermal-style PDF receipts
-- **Products** — catalogue with stock tracking and low-stock thresholds
-- **Wallet & loans** — borrower verification via National ID QR + live face check, OTP-gated
-  loan creation, generated PDF agreements
-- **Reports** — civic complaints through eReport with live categories and its own PSGC-derived
-  location codes
-- **eGovPH sign-in** — real SSO; no login, registration, or profile screens of our own
-
-**Lending policy, stated because it is ours and not any API's:** no credit is recorded against
-a borrower under 18, and loans at or above `LOAN_LIVENESS_THRESHOLD_PHP` (default ₱1,000)
-require the store owner's own Face Liveness check. eVerify will match a minor perfectly
-happily; declining is our decision.
-
-## Not a real integration
-
-`server/src/lib/egovchain.ts` is a **hash-chained in-memory stand-in**, clearly labelled as
-such. `eBilihanReference/` contains no eGovchain documentation — no base URL, no auth scheme,
-nothing. It exists so the wallet has a ledger to read. It is **not** presented as one of the
-six integrations and should not be demonstrated as live.
-
-## Deployment
-
-Frontend → Vercel (`vercel.json`). Backend → Render (`render.yaml`, all 22 variables
-`sync: false`). Full sequence in [`DEPLOY_RUNBOOK.md`](DEPLOY_RUNBOOK.md).
-
-**Known limitation:** the backend store is in-memory, so a Render cold start signs everyone
-out and costs one credit per re-authentication.
-
-## Open questions with DICT
-
-Tracked in [`eBilihanReference/PORTAL_QUESTIONS.md`](eBilihanReference/PORTAL_QUESTIONS.md).
-Outstanding and blocking: the eGovPay digest formula (Q2e), per-endpoint credit billing (Q3 —
-the assistant restated our own observations rather than answering), and registration of the
-production SSO base URL, which requires a DICT administrator.
+This is a hackathon prototype. Use test identities and approved test environments; never submit fictitious complaints or expose actual citizen records.
