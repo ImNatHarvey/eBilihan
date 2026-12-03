@@ -1,6 +1,6 @@
 <div align="center">
-  
-<img width="1281" height="313" alt="eBilihan_Logo" src="https://github.com/user-attachments/assets/815a33a4-7c57-4797-9658-ccef0cfbb343" />
+<img width="640.5" height="156.5" alt="eBilihan_Logo" src="https://github.com/user-attachments/assets/3e84729a-a7e1-4497-9b27-c93411f9bff3" />
+
 
 # eBilihan
 
